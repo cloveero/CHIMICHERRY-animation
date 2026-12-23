@@ -493,14 +493,14 @@ agreeConsentBtn.addEventListener('click', () => {
 // 右下角互动精灵逻辑
 const MASCOT_NORMAL = './kkplushie.png';
 const MASCOT_CLOSED = './kkplushieEyeClosed.png';
-const MASCOT_BLINK = './kkplushieBlinking.gif';
+const MASCOT_BLINK = './kkplushieWink.png';
 
 const mascotBtn = document.getElementById('mascotBtn');
 const mascotImg = document.getElementById('mascotImg');
 
 let isHovered = false;
 let blinkTimer = null;
-const BLINK_DURATION = 1100; // 原代码里是 1100 毫秒，可按新 GIF 实际时长调整
+const BLINK_DURATION = 500; // 原代码里是 1100 毫秒，可按新 GIF 实际时长调整
 
 function getIdleSrc() {
   return isHovered ? MASCOT_CLOSED : MASCOT_NORMAL;
