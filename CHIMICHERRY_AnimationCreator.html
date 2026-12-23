@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animation Meme Maker · 粉色工作台</title>
+<style>
+:root{
+  --bg:#ffffff;
+  --panel:#ffffff;
+  --panel2:#fff0f0;
+  --text:#2e1414;
+  --muted:#543232;
+  --accent:#a76666;
+  --accent-hover:#fe9494;
+  --accent-soft:#ffe4e4;
+  --rose:#dc8a8a;
+  --border:#f4cfe0;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(circle at 12% 0,#ffffff 0,#fff9f9 52%,#fff0f0 100%);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body.locked{
+  overflow:hidden;
+  height:100vh;
+}
+body.locked > :not(#consentOverlay){
+  filter:blur(5px);
+  pointer-events:none;
+  user-select:none;
+}
+
+/* 入口知情同意遮罩（不点击同意则无法使用网站） */
+#consentOverlay{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:rgba(52, 18, 18, 0.52);
+  backdrop-filter:blur(4px);
+  display:grid;
+  place-items:center;
+  padding:20px;
+}
+#consentOverlay.hidden{
+  display:none;
+}
+.consent-card{
+  max-width:460px;
+  width:100%;
+  background:#ffffff;
+  border:2px solid #f2bdbd;
+  border-radius:20px;
+  padding:24px 22px;
+  box-shadow:0 20px 50px rgba(255, 152, 152, 0.22);
+  text-align:center;
+}
+.consent-title{
+  margin:0 0 12px;
+  font-size:18px;
+  color:#d88585;
+}
+.consent-text{
+  margin:0 0 20px;
+  font-size:14.5px;
+  line-height:1.7;
+  color:#6b4040;
+}
+#agreeConsentBtn{
+  width:100%;
+  padding:11px 16px;
+  font-size:15px;
+}
+
+header{padding:22px 22px 12px;max-width:1280px;margin:auto}
+h1{font-size:clamp(24px,3.6vw,34px);margin:0 0 4px;letter-spacing:-.5px;color:#26121d}
+.sub{color:var(--muted);margin:0;font-size:14px}
+
+main{
+  max-width:1280px;
+  margin:auto;
+  padding:0 22px 44px;
+  display:grid;
+  grid-template-columns:minmax(0,1.42fr) minmax(330px,.88fr);
+  gap:18px;
+  align-items:start;
+}
+.preview-col{
+  position:sticky;
+  top:18px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:17px;
+  box-shadow:0 10px 28px rgba(225, 75, 75, 0.07);
+}
+.stage-wrap{
+  position:relative;
+  background:hsl(0, 0%, 100%);
+  border:1px solid var(--border);
+  border-radius:13px;
+  overflow:hidden;
+  min-height:320px;
+  display:grid;
+  place-items:center;
+}
+canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;background-color:#fff8f8}
+.stage-hint{position:absolute;color:#936f82;text-align:center;pointer-events:none;padding:20px}
+.stage-hint strong{display:block;color:#381c2b;font-size:17px;margin-bottom:5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.controls{display:grid;gap:14px}
+h2{font-size:16px;margin:0 0 11px;color:#261212}
+h3{font-size:14px;margin:0 0 8px;color:#3a1d1d}
+label{display:block;color:#462727;font-size:13px;margin-bottom:5px}
+label.check{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:8px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input[type=file]{width:100%;font-size:12.5px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=number],select{
+  width:100%;
+  background:#ffffff;
+  color:var(--text);
+  border:1px solid #ecc4c4;
+  border-radius:9px;
+  padding:8px 10px;
+  font-size:13.5px;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:9px 13px;
+  background:var(--accent);
+  color:#ffffff;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease,transform .08s ease;
+}
+button:hover{background:var(--accent-hover)}
+button:active{transform:translateY(1px)}
+button.secondary{background:#ffe8e8;color:#9c5f5f;border:1px solid #f2c4c4}
+button.secondary:hover{background:#ffd9d9}
+button:disabled{opacity:.45;cursor:not-allowed}
+.field{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+}
+.sub-card{
+  background:#ffffff;
+  border:1px solid #f5d5d5;
+  border-radius:10px;
+  padding:10px 11px;
+  margin-top:10px;
+}
+.small{font-size:12px;color:var(--muted);margin:5px 0 0}
+.value{float:right;color:var(--rose);font-weight:700;font-variant-numeric:tabular-nums}
+.status{color:var(--rose);font-size:12.5px;min-height:18px;font-weight:600}
+.badge{
+  display:inline-block;
+  padding:2px 9px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  color:var(--rose);
+  font-size:12px;
+  font-weight:700;
+}
+hr{border:0;border-top:1px solid var(--border);margin:2px 0}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* 右下角可互动精灵 */
+#mascotBtn{
+  position:fixed;
+  left:16px;          /* 从 right 改为 left */
+  bottom:0px;         /* 贴近底部，如果想留一点边距可改为 12px */
+  z-index:900;
+  width:140px;        /* 从 84px 放大到 140px，可根据需要调到 120~180px */
+  height:140px;
+  padding:0;
+  border:none;        /* 去掉边框 */
+  border-radius:0;    /* 去掉圆角 */
+  background:transparent; /* 去掉白色背景 */
+  box-shadow:none;    /* 去掉阴影框 */
+  display:grid;
+  place-items:end center;
+  cursor:pointer;
+  overflow:visible;
+  transition:transform .15s ease;
+}
+#mascotBtn:hover{
+  background:transparent;
+  transform:translateY(-4px) scale(1.03); /* 悬停时轻微上浮放大 */
+}
+#mascotImg{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+  display:block;
+  filter:drop-shadow(0 6px 12px rgba(225, 75, 75, 0.22)); /* 可选：贴合角色轮廓的柔和阴影 */
+}
+
+@media(max-width:920px){
+  main{grid-template-columns:1fr}
+  .preview-col{position:static}
+  .stage-wrap{min-height:220px}
+  #mascotBtn{width:100px;height:100px;left:8px;bottom:0px}
+}
+</style>
+</head>
+<body class="locked">
+
+<!-- 入口声明弹窗 -->
+<div id="consentOverlay" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="consent-card">
+    <h2 id="consentTitle" class="consent-title">使用声明</h2>
+    <p class="consent-text">本网站运行代码由AI生成，但不包含生成式图像也不采集上传的图像，无需担心上传的图片被ai训练，继续使用则代表知情并同意</p>
+    <button id="agreeConsentBtn" type="button">同意并继续使用</button>
+  </div>
+</div>
+
+<header>
+  <h1>Animation Meme Maker <span style="color:#de7a7a">✦</span></h1>
+  <p class="sub">上传角色与音频 · 调节画面效果 · 预览并导出 WebM</p>
+</header>
+
+<main>
+<div class="preview-col">
+  <section class="panel">
+    <div class="row between" style="margin-bottom:12px">
+      <h2>动画预览</h2>
+      <div class="row">
+        <span class="badge" id="dirBadge">朝向：右 →</span>
+        <span class="small" id="previewState" style="margin:0">等待角色图片</span>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+      <div class="stage-hint" id="emptyHint"><strong>把你的角色放进这里</strong>上传角色图片后即可预览动作与走位</div>
+    </div>
+
+    <div class="row between" style="margin-top:13px">
+      <div class="row">
+        <button id="playBtn">▶ 播放</button>
+        <button class="secondary" id="pauseBtn">暂停</button>
+        <button class="secondary" id="stepBackBtn" title="向后单步预览">⏮ -1帧</button>
+        <button class="secondary" id="stepFwdBtn" title="向前单步预览">+1帧 ⏭</button>
+        <button class="secondary" id="resetBtn">回到开头</button>
+      </div>
+      <span class="small" id="clock" style="margin:0">00:00 / 00:15</span>
+    </div>
+
+    <div style="margin-top:14px">
+      <label>播放进度 <span class="value" id="progressText">0.00s</span></label>
+      <input id="seek" type="range" min="0" max="15" step=".02" value="0">
+    </div>
+
+    <div class="row between" style="margin-top:14px">
+      <span class="small" style="margin:0">导出时会录制画面和音频，建议先播放检查效果</span>
+      <button id="exportBtn" class="secondary">导出 WebM</button>
+    </div>
+    <div class="status" id="status" style="margin-top:8px"></div>
+  </section>
+</div>
+
+<aside class="panel controls">
+  <!-- 1. 角色与音频 -->
+  <div>
+    <h2>角色与音频</h2>
+    <div class="field">
+      <label for="imageInput">上传角色图片（PNG / JPG / WebP）</label>
+      <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp">
+      <p class="small">建议使用透明背景 PNG，可在下方设置初始缩放大小与位置。</p>
+
+      <div class="sub-card">
+        <h3>初始大小与位置</h3>
+        <label>角色大小 <span class="value" id="charScaleVal">100%</span></label>
+        <input id="charScale" type="range" min="25" max="220" step="1" value="100">
+
+        <label style="margin-top:10px">水平位置 X <span class="value" id="charXVal">0%</span></label>
+        <input id="charPosX" type="range" min="-45" max="45" step="1" value="0">
+
+        <label style="margin-top:10px">垂直位置 Y <span class="value" id="charYVal">58%</span></label>
+        <input id="charPosY" type="range" min="15" max="90" step="1" value="58">
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:10px">
+      <label for="audioInput">音频文件（可选）</label>
+      <input id="audioInput" type="file" accept="audio/*">
+      <p class="small">载入音频后按音频时长同步播放；未载入时可进行静音预览。</p>
+      <audio id="audio" preload="auto" style="width:100%;height:34px;margin-top:7px"></audio>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- 2. 背景与装饰 -->
+  <div>
+    <h2>背景与装饰</h2>
+
+    <div class="field">
+      <label for="bgImageInput">背景图片（可选）</label>
+      <input id="bgImageInput" type="file" accept="image/png,image/jpeg,image/webp">
+      <div class="row between" style="margin-top:8px">
+        <span class="small" id="bgName" style="margin:0">默认：粉色网格背景</span>
+        <button type="button" class="secondary" id="clearBgBtn" style="padding:5px 10px;font-size:12px">清除背景图</button>
+      </div>
+    </div>
+
+    <div class="sub-card">
+      <h3>上方下落装饰（雪花 / 闪片）</h3>
+      <label class="check">
+        <input id="snowEnabled" type="checkbox" checked>
+        启用上方下落
+      </label>
+      <label for="snowInput">上传装饰图片</label>
+      <input id="snowInput" type="file" accept="image/png,image/jpeg,image/webp">
+
+      <label style="margin-top:9px">下落速度 <span class="value" id="snowSpeedVal">1.0×</span></label>
+      <input id="snowSpeed" type="range" min="0.2" max="3.0" step="0.1" value="1.0">
+
+      <label style="margin-top:9px">同屏数量 <span class="value" id="snowCountVal">18 个</span></label>
+      <input id="snowCount" type="range" min="1" max="60" step="1" value="18">
+
+      <label style="margin-top:9px">装饰大小 <span class="value" id="snowSizeVal">36 px</span></label>
+      <input id="snowSize" type="range" min="10" max="600" step="2" value="36">
+
+      <div class="grid-2" style="margin-top:9px">
+        <div>
+          <label>水平偏移 X <span class="value" id="snowXVal">0%</span></label>
+          <input id="snowPosX" type="range" min="-45" max="45" step="1" value="0">
+        </div>
+        <div>
+          <label>起始高度 Y <span class="value" id="snowYVal">0%</span></label>
+          <input id="snowPosY" type="range" min="-20" max="40" step="1" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-card">
+      <h3>下方冒出装饰 A</h3>
+      <label class="check">
+        <input id="popAEnabled" type="checkbox" checked>
+        启用下方冒出 A
+      </label>
+      <label for="popAInput">上传装饰图片 A</label>
+      <input id="popAInput" type="file" accept="image/png,image/jpeg,image/webp">
+
+      <label style="margin-top:9px">冒出速度 <span class="value" id="popASpeedVal">1.0×</span></label>
+      <input id="popASpeed" type="range" min="0.2" max="3.0" step="0.1" value="1.0">
+
+      <label style="margin-top:9px">同屏数量 <span class="value" id="popACountVal">10 个</span></label>
+      <input id="popACount" type="range" min="1" max="40" step="1" value="10">
+
+      <label style="margin-top:9px">装饰大小 <span class="value" id="popASizeVal">44 px</span></label>
+      <input id="popASize" type="range" min="12" max="600" step="2" value="44">
+
+      <div class="grid-2" style="margin-top:9px">
+        <div>
+          <label>水平分布 X <span class="value" id="popAXVal">20%</span></label>
+          <input id="popAPosX" type="range" min="-45" max="45" step="1" value="20">
+        </div>
+        <div>
+          <label>冒出高度 Y <span class="value" id="popAYVal">96%</span></label>
+          <input id="popAPosY" type="range" min="65" max="105" step="1" value="96">
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-card">
+      <h3>下方冒出装饰 B</h3>
+      <label class="check">
+        <input id="popBEnabled" type="checkbox" checked>
+        启用下方冒出 B
+      </label>
+      <label for="popBInput">上传装饰图片 B</label>
+      <input id="popBInput" type="file" accept="image/png,image/jpeg,image/webp">
+
+      <label style="margin-top:9px">冒出速度 <span class="value" id="popBSpeedVal">1.1×</span></label>
+      <input id="popBSpeed" type="range" min="0.2" max="3.0" step="0.1" value="1.1">
+
+      <label style="margin-top:9px">同屏数量 <span class="value" id="popBCountVal">10 个</span></label>
+      <input id="popBCount" type="range" min="1" max="40" step="1" value="10">
+
+      <label style="margin-top:9px">装饰大小 <span class="value" id="popBSizeVal">44 px</span></label>
+      <input id="popBSize" type="range" min="12" max="600" step="2" value="44">
+
+      <div class="grid-2" style="margin-top:9px">
+        <div>
+          <label>水平分布 X <span class="value" id="popBXVal">20%</span></label>
+          <input id="popBPosX" type="range" min="-45" max="45" step="1" value="20">
+        </div>
+        <div>
+          <label>冒出高度 Y <span class="value" id="popBYVal">96%</span></label>
+          <input id="popBPosY" type="range" min="65" max="105" step="1" value="96">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- 3. 动作预设 -->
+  <div>
+    <h2>动作预设</h2>
+    <div class="field">
+      <label for="preset">动作类型</label>
+      <select id="preset">
+        <option value="meme">弹跳 + 摇摆</option>
+        <option value="sway">左右摇摆</option>
+        <option value="pulse">节奏脉冲</option>
+        <option value="spin">旋转弹跳</option>
+        <option value="still">静止</option>
+      </select>
+      <label style="margin-top:10px">动作幅度 <span class="value" id="ampVal">70%</span></label>
+      <input id="amplitude" type="range" min="0" max="150" value="70">
+      <label style="margin-top:10px">动作速度 <span class="value" id="speedVal">1.0×</span></label>
+      <input id="speed" type="range" min=".3" max="2.5" step=".1" value="1">
+      <label style="margin-top:10px">旋转幅度 <span class="value" id="rotVal">12°</span></label>
+      <input id="rotation" type="range" min="0" max="35" value="12">
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- 4. 左右往返与转向 -->
+  <div>
+    <h2>左右往返与转向</h2>
+    <div class="field">
+      <label class="check">
+        <input id="patrolEnabled" type="checkbox" checked>
+        开启左右往返移动
+      </label>
+      <label class="check">
+        <input id="flipEnabled" type="checkbox" checked>
+        转向时压缩展开翻转
+      </label>
+      <label class="check">
+        <input id="flipFlashEnabled" type="checkbox" checked>
+        翻转至最窄处显示高光线
+      </label>
+      <label style="margin-top:10px">往返速度 <span class="value" id="moveSpeedVal">1.0×</span></label>
+      <input id="moveSpeed" type="range" min="0.1" max="4.0" step="0.1" value="1.0">
+      <label style="margin-top:10px">翻转时长 <span class="value" id="flipDurVal">0.18s</span></label>
+      <input id="flipDuration" type="range" min="0.06" max="0.60" step="0.02" value="0.18">
+      <label style="margin-top:10px">往返范围 <span class="value" id="moveRangeVal">88%</span></label>
+      <input id="moveRange" type="range" min="20" max="100" step="2" value="88">
+      <label style="margin-top:10px">原图默认朝向</label>
+      <select id="baseFacing">
+        <option value="1">朝右（向左移动时翻转）</option>
+        <option value="-1">朝左（向右移动时翻转）</option>
+      </select>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- 5. 时间范围 -->
+  <div>
+    <h2>时间范围</h2>
+    <div class="field">
+      <label>开始时间（秒）</label><input id="startTime" type="number" min="0" step=".1" value="0">
+      <label style="margin-top:9px">结束时间（秒）</label><input id="endTime" type="number" min="1" step=".1" value="15">
+      <p class="small">可设置片段起止秒数，默认最长 15 秒。</p>
+    </div>
+  </div>
+</aside>
+</main>
+
+<!-- 右下角可互动精灵（悬停闭眼，点击播放眨眼 GIF） -->
+<button id="mascotBtn" type="button" title="悬停闭眼 · 点击眨眼" aria-label="互动精灵">
+  <img id="mascotImg" src="" alt="互动精灵">
+</button>
+
+<script>
+// 入口同意逻辑
+const consentOverlay = document.getElementById('consentOverlay');
+const agreeConsentBtn = document.getElementById('agreeConsentBtn');
+agreeConsentBtn.addEventListener('click', () => {
+  consentOverlay.classList.add('hidden');
+  document.body.classList.remove('locked');
+});
+
+// 右下角互动精灵逻辑
+const MASCOT_NORMAL = './kkplushie.png';
+const MASCOT_CLOSED = ‘./kkplushieEyeClosed.png’；
+const MASCOT_BLINK = ‘./kkplushieEyeClosed.png’；
+
+const mascotBtn = document.getElementById('mascotBtn');
+const mascotImg = document.getElementById('mascotImg');
+
+let isHovered = false;
+let blinkTimer = null;
+const BLINK_DURATION = 1100; // 原代码里是 1100 毫秒，可按新 GIF 实际时长调整
+
+function getIdleSrc() {
+  return isHovered ? MASCOT_CLOSED : MASCOT_NORMAL;
+}
+
+mascotImg.src = getIdleSrc();
+
+mascotBtn.addEventListener('pointerenter', () => {
+  isHovered = true;
+  if (!blinkTimer) {
+    mascotImg.src = getIdleSrc();
+  }
+});
+
+mascotBtn.addEventListener('pointerleave', () => {
+  isHovered = false;
+  if (!blinkTimer) {
+    mascotImg.src = getIdleSrc();
+  }
+});
+
+mascotBtn.addEventListener('click', () => {
+  if (blinkTimer) {
+    clearTimeout(blinkTimer);
+    blinkTimer = null;
+  }
+
+  // 先清空 src 再在下一帧赋值，强制浏览器从 GIF 第 1 帧开始播放
+  mascotImg.src = '';
+  requestAnimationFrame(() => {
+    mascotImg.src = MASCOT_BLINK;
+  });
+
+  blinkTimer = setTimeout(() => {
+    blinkTimer = null;
+    mascotImg.src = getIdleSrc();
+  }, BLINK_DURATION);
+});
+
+// 主画布与动画逻辑
+const canvas = document.getElementById('stage'), ctx = canvas.getContext('2d');
+const audio = document.getElementById('audio');
+const hint = document.getElementById('emptyHint');
+
+let sprite = null, bgImage = null;
+let snowImg = null, popAImg = null, popBImg = null;
+let playing = false, raf = 0;
+let imageURL = null, bgURL = null, snowURL = null, popAURL = null, popBURL = null, audioURL = null;
+let recorder = null, chunks = [];
+let silentTime = 0, lastFrameMs = 0;
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const range = id => Number($(id).value);
+const hasAudio = () => Boolean(audio.getAttribute('src'));
+const startAt = () => Math.max(0, Number($('startTime').value) || 0);
+const endAt = () => {
+  const dur = (hasAudio() && isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 15;
+  return Math.min(dur, Math.max(startAt() + 0.1, Number($('endTime').value) || 15));
+};
+
+function seeded(n) {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function bindValue(id, outId, formatFn) {
+  const update = () => { $(outId).textContent = formatFn(range(id)); if (!playing) draw(currentT()); };
+  $(id).addEventListener('input', update);
+  update();
+}
+
+bindValue('charScale', 'charScaleVal', v => v + '%');
+bindValue('charPosX', 'charXVal', v => (v > 0 ? '+' : '') + v + '%');
+bindValue('charPosY', 'charYVal', v => v + '%');
+
+bindValue('snowSpeed', 'snowSpeedVal', v => v.toFixed(1) + '×');
+bindValue('snowCount', 'snowCountVal', v => v + ' 个');
+bindValue('snowSize', 'snowSizeVal', v => v + ' px');
+bindValue('snowPosX', 'snowXVal', v => (v > 0 ? '+' : '') + v + '%');
+bindValue('snowPosY', 'snowYVal', v => (v > 0 ? '+' : '') + v + '%');
+
+bindValue('popASpeed', 'popASpeedVal', v => v.toFixed(1) + '×');
+bindValue('popACount', 'popACountVal', v => v + ' 个');
+bindValue('popASize', 'popASizeVal', v => v + ' px');
+bindValue('popAPosX', 'popAXVal', v => (v > 0 ? '+' : '') + v + '%');
+bindValue('popAPosY', 'popAYVal', v => v + '%');
+
+bindValue('popBSpeed', 'popBSpeedVal', v => v.toFixed(1) + '×');
+bindValue('popBCount', 'popBCountVal', v => v + ' 个');
+bindValue('popBSize', 'popBSizeVal', v => v + ' px');
+bindValue('popBPosX', 'popBXVal', v => (v > 0 ? '+' : '') + v + '%');
+bindValue('popBPosY', 'popBYVal', v => v + '%');
+
+bindValue('amplitude', 'ampVal', v => v + '%');
+bindValue('speed', 'speedVal', v => v.toFixed(1) + '×');
+bindValue('rotation', 'rotVal', v => v + '°');
+bindValue('moveSpeed', 'moveSpeedVal', v => v.toFixed(1) + '×');
+bindValue('flipDuration', 'flipDurVal', v => v.toFixed(2) + 's');
+bindValue('moveRange', 'moveRangeVal', v => v + '%');
+
+[
+  'preset', 'patrolEnabled', 'flipEnabled', 'flipFlashEnabled', 'baseFacing',
+  'snowEnabled', 'popAEnabled', 'popBEnabled'
+].forEach(id => {
+  $(id).addEventListener('change', () => { if (!playing) draw(currentT()); });
+});
+
+function drawBackground() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (bgImage) {
+    const scale = Math.max(canvas.width / bgImage.width, canvas.height / bgImage.height);
+    const w = bgImage.width * scale;
+    const h = bgImage.height * scale;
+    ctx.drawImage(bgImage, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  } else {
+    ctx.fillStyle = '#fff8fb';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(225,75,138,.09)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+
+function drawFallingFlakes(t) {
+  if (!$('snowEnabled').checked) return;
+  const count = range('snowCount');
+  const speedMul = range('snowSpeed');
+  const baseSize = range('snowSize');
+  const offsetX = (range('snowPosX') / 45) * (canvas.width * 0.22);
+  const baseY = (range('snowPosY') / 100) * canvas.height;
+
+  const period = Math.max(0.45, 2.6 / speedMul);
+  const accel = 920 * speedMul * speedMul;
+
+  const usableW = canvas.width * 0.88;
+  const leftStart = (canvas.width - usableW) / 2;
+  const slotWidth = usableW / count;
+
+  for (let i = 0; i < count; i++) {
+    const r1 = seeded(i * 7 + 1);
+    const r2 = seeded(i * 7 + 2);
+    const r3 = seeded(i * 7 + 3);
+    const r4 = seeded(i * 7 + 4);
+
+    const tau = ((t + r1 * period) % period + period) % period;
+    const fallDist = 0.5 * accel * tau * tau;
+
+    const slotCenter = leftStart + (i + 0.5) * slotWidth;
+    const randomSpread = (r2 - 0.5) * slotWidth * 0.85;
+    const driftX = Math.sin(t * (1.2 + r3 * 1.8) + r4 * Math.PI * 2) * 34;
+    const x = clamp(slotCenter + randomSpread + driftX + offsetX, 24, canvas.width - 24);
+
+    const startY = baseY - baseSize - 20;
+    const y = startY + fallDist;
+    const size = baseSize * (0.72 + r3 * 0.55);
+    const rot = (r4 - 0.5) * 0.8 + tau * (1.5 + r2 * 2);
+    const fade = y > canvas.height - 40 ? clamp((canvas.height - y) / 40, 0, 1) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = fade * (0.78 + r1 * 0.22);
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    if (snowImg) {
+      const aspect = snowImg.width / Math.max(1, snowImg.height);
+      const w = aspect >= 1 ? size : size * aspect;
+      const h = aspect >= 1 ? size / aspect : size;
+      ctx.drawImage(snowImg, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#f472b6';
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.55);
+      ctx.lineTo(size * 0.18, -size * 0.18);
+      ctx.lineTo(size * 0.55, 0);
+      ctx.lineTo(size * 0.18, size * 0.18);
+      ctx.lineTo(0, size * 0.55);
+      ctx.lineTo(-size * 0.18, size * 0.18);
+      ctx.lineTo(-size * 0.55, 0);
+      ctx.lineTo(-size * 0.18, -size * 0.18);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPopUpItems(t, prefix, img, defaultColor) {
+  if (!$(prefix + 'Enabled').checked) return;
+  const count = range(prefix + 'Count');
+  const speedMul = range(prefix + 'Speed');
+  const baseSize = range(prefix + 'Size');
+  const anchorY = (range(prefix + 'PosY') / 100) * canvas.height;
+
+  const posNorm = (range(prefix + 'PosX') + 45) / 90;
+  const spreadRatio = clamp(0.55 + posNorm * 0.45, 0.55, 1);
+  const usableW = (canvas.width - 60) * spreadRatio;
+  const leftStart = (canvas.width - usableW) / 2;
+  const slotWidth = usableW / count;
+
+  const period = Math.max(0.5, 2.2 / speedMul);
+  const v0 = 430 * speedMul;
+  const gravity = 760 * speedMul * speedMul;
+  const seedShift = prefix === 'popB' ? 100 : 0;
+
+  for (let i = 0; i < count; i++) {
+    const r1 = seeded(i * 11 + 3 + seedShift);
+    const r2 = seeded(i * 11 + 5 + seedShift);
+    const r3 = seeded(i * 11 + 7 + seedShift);
+    const r4 = seeded(i * 11 + 9 + seedShift);
+
+    const tau = ((t + r1 * period) % period + period) % period;
+    const dy = -v0 * tau + 0.5 * gravity * tau * tau;
+
+    const slotCenter = leftStart + (i + 0.5) * slotWidth;
+    const randomSpread = (r2 - 0.5) * slotWidth * 0.85;
+    const arcDriftX = (r3 - 0.5) * 48 * tau;
+    const x = clamp(slotCenter + randomSpread + arcDriftX, 24, canvas.width - 24);
+    const y = anchorY + dy;
+
+    const size = baseSize * (0.75 + r4 * 0.5);
+    const rot = (r2 - 0.5) * 1.4 + tau * (r3 - 0.5) * 4;
+    const lifeRatio = tau / period;
+    const alpha = lifeRatio < 0.12 ? lifeRatio / 0.12 : (lifeRatio > 0.82 ? clamp((1 - lifeRatio) / 0.18, 0, 1) : 1);
+
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    if (img) {
+      const aspect = img.width / Math.max(1, img.height);
+      const w = aspect >= 1 ? size : size * aspect;
+      const h = aspect >= 1 ? size / aspect : size;
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.fillStyle = defaultColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function getMotion(t) {
+  const preset = $('preset').value;
+  const amp = range('amplitude') / 100;
+  const speed = range('speed');
+  const rotMax = range('rotation') * Math.PI / 180;
+  const beat = 2 * Math.PI * 2.15 * speed * t;
+  const bounce = Math.max(0, Math.sin(beat));
+  const sway = Math.sin(beat * 0.5 + 0.4);
+  let x = 0, y = 0, rot = 0, sx = 1, sy = 1;
+
+  if (preset === 'meme') {
+    y = -bounce * 75 * amp + Math.sin(beat * 2) * 8 * amp;
+    x = sway * 28 * amp;
+    rot = sway * rotMax * amp;
+    sx = 1 + bounce * 0.07 * amp;
+    sy = 1 - bounce * 0.09 * amp;
+  } else if (preset === 'sway') {
+    x = Math.sin(beat * 0.55) * 65 * amp;
+    rot = Math.sin(beat * 0.55) * rotMax * amp;
+    y = Math.sin(beat) * 8 * amp;
+  } else if (preset === 'pulse') {
+    const pulse = 1 + bounce * 0.18 * amp;
+    sx = pulse; sy = pulse; y = -bounce * 12 * amp;
+  } else if (preset === 'spin') {
+    y = -bounce * 55 * amp;
+    x = sway * 18 * amp;
+    rot = Math.sin(beat * 0.7) * rotMax * amp * 2;
+    sx = 1 + bounce * 0.05 * amp;
+    sy = 1 - bounce * 0.06 * amp;
+  }
+  return { x, y, rot, sx, sy };
+}
+
+function getPatrol(t, spriteW) {
+  if (!$('patrolEnabled').checked) {
+    return { patrolX: 0, facing: 1, flipX: 1 };
+  }
+  const moveSpeed = range('moveSpeed');
+  const moveRangeRatio = range('moveRange') / 100;
+  const halfSpan = Math.max(0, (canvas.width * moveRangeRatio - spriteW * 0.45) / 2);
+
+  const oneWaySeconds = 3.0 / Math.max(0.1, moveSpeed);
+  const cycle = (t / oneWaySeconds) % 2;
+
+  let normX, facing;
+  if (cycle < 1) {
+    normX = 1 - 2 * cycle;
+    facing = -1;
+  } else {
+    normX = -1 + 2 * (cycle - 1);
+    facing = 1;
+  }
+
+  const baseFacing = Number($('baseFacing').value) || 1;
+  const targetFlip = $('flipEnabled').checked ? (facing === baseFacing ? 1 : -1) : 1;
+  const prevFlip = -targetFlip;
+
+  const progressInLeg = cycle < 1 ? cycle : (cycle - 1);
+  const flipSec = range('flipDuration');
+  const flipWindow = clamp(flipSec / oneWaySeconds, 0.04, 0.35);
+
+  let flipX = targetFlip;
+  if ($('flipEnabled').checked && progressInLeg < flipWindow) {
+    const p = progressInLeg / flipWindow;
+    flipX = prevFlip * Math.cos(p * Math.PI);
+  }
+
+  return { patrolX: normX * halfSpan, facing, flipX };
+}
+
+function draw(t = 0) {
+  drawBackground();
+
+  drawPopUpItems(t, 'popA', popAImg, 'rgba(225,75,138,0.42)');
+  drawPopUpItems(t, 'popB', popBImg, 'rgba(244,114,182,0.45)');
+  drawFallingFlakes(t);
+
+  if (!sprite) return;
+
+  const userScale = range('charScale') / 100;
+  const maxW = canvas.width * 0.42 * userScale;
+  const maxH = canvas.height * 0.72 * userScale;
+  const base = Math.min(maxW / sprite.width, maxH / sprite.height);
+  const w = sprite.width * base, h = sprite.height * base;
+
+  const initX = canvas.width / 2 + (range('charPosX') / 100) * canvas.width;
+  const initY = (range('charPosY') / 100) * canvas.height;
+
+  const m = getMotion(t);
+  const p = getPatrol(t, w);
+
+  $('dirBadge').textContent = p.facing === -1 ? '朝向：← 左' : '朝向：右 →';
+
+  ctx.save();
+  ctx.translate(initX + p.patrolX + m.x, initY + m.y);
+  ctx.rotate(m.rot);
+  ctx.scale(m.sx * p.flipX, m.sy);
+  ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+  ctx.restore();
+
+  if ($('flipEnabled').checked && $('flipFlashEnabled').checked && Math.abs(p.flipX) < 0.06) {
+    ctx.save();
+    ctx.translate(initX + p.patrolX + m.x, initY + m.y);
+    ctx.rotate(m.rot);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(-3, -h / 2, 6, h);
+    ctx.restore();
+  }
+}
+
+function getTime() {
+  return hasAudio() ? (audio.currentTime || 0) : silentTime;
+}
+function setTime(val) {
+  const clamped = clamp(val, startAt(), endAt());
+  if (hasAudio()) {
+    audio.currentTime = clamped;
+  } else {
+    silentTime = clamped;
+  }
+}
+function currentT() { return Math.max(0, getTime() - startAt()); }
+
+function fmt(s) {
+  s = Math.max(0, s);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+}
+function updateClock() {
+  const t = getTime(), end = endAt();
+  $('clock').textContent = fmt(t) + ' / ' + fmt(end);
+  $('progressText').textContent = t.toFixed(2) + 's';
+  $('seek').max = end;
+  $('seek').value = clamp(t, startAt(), end);
+}
+
+function frame(now) {
+  if (!hasAudio() && playing) {
+    const dt = lastFrameMs ? (now - lastFrameMs) / 1000 : 0;
+    lastFrameMs = now;
+    silentTime += dt;
+  }
+  const t = currentT();
+  draw(t);
+  updateClock();
+  if (playing) {
+    if (getTime() >= endAt()) {
+      if (hasAudio()) audio.pause();
+      playing = false;
+      $('status').textContent = '片段播放完成';
+      if (recorder && recorder.state === 'recording') recorder.stop();
+    } else {
+      raf = requestAnimationFrame(frame);
+    }
+  }
+}
+
+function play() {
+  if (!sprite) { $('status').textContent = '请先上传角色图片。'; return; }
+  if (getTime() < startAt() || getTime() >= endAt()) setTime(startAt());
+  lastFrameMs = performance.now();
+  if (hasAudio()) {
+    audio.play().then(() => {
+      playing = true;
+      $('status').textContent = '正在播放（含音频）';
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }).catch(() => {
+      $('status').textContent = '无法播放音频，已切换为静音预览。';
+      playing = true;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    });
+  } else {
+    playing = true;
+    $('status').textContent = '正在播放（静音预览）';
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  }
+}
+function pause() {
+  if (hasAudio()) audio.pause();
+  playing = false;
+  lastFrameMs = 0;
+  cancelAnimationFrame(raf);
+  draw(currentT());
+  updateClock();
+}
+function stepBy(deltaSec) {
+  pause();
+  const next = clamp(getTime() + deltaSec, startAt(), endAt());
+  setTime(next);
+  draw(currentT());
+  updateClock();
+  $('status').textContent = '单步预览：' + next.toFixed(2) + 's';
+}
+function reset() {
+  pause();
+  setTime(startAt());
+  draw(0);
+  updateClock();
+  $('status').textContent = '已回到开头';
+}
+
+$('playBtn').addEventListener('click', play);
+$('pauseBtn').addEventListener('click', pause);
+$('stepBackBtn').addEventListener('click', () => stepBy(-1 / 24));
+$('stepFwdBtn').addEventListener('click', () => stepBy(1 / 24));
+$('resetBtn').addEventListener('click', reset);
+
+$('seek').addEventListener('input', e => {
+  pause();
+  setTime(Number(e.target.value));
+  draw(currentT());
+  updateClock();
+});
+
+function attachImageLoader(inputId, onLoaded) {
+  $(inputId).addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => {
+      onLoaded(im, f.name, url);
+      if (!playing) draw(currentT());
+    };
+    im.src = url;
+  });
+}
+
+attachImageLoader('imageInput', (im, name, url) => {
+  if (imageURL) URL.revokeObjectURL(imageURL);
+  imageURL = url;
+  sprite = im;
+  hint.style.display = 'none';
+  $('previewState').textContent = name;
+});
+
+attachImageLoader('bgImageInput', (im, name, url) => {
+  if (bgURL) URL.revokeObjectURL(bgURL);
+  bgURL = url;
+  bgImage = im;
+  $('bgName').textContent = '背景：' + name;
+});
+
+$('clearBgBtn').addEventListener('click', () => {
+  if (bgURL) URL.revokeObjectURL(bgURL);
+  bgURL = null;
+  bgImage = null;
+  $('bgImageInput').value = '';
+  $('bgName').textContent = '默认：粉色网格背景';
+  if (!playing) draw(currentT());
+});
+
+attachImageLoader('snowInput', (im, _name, url) => {
+  if (snowURL) URL.revokeObjectURL(snowURL);
+  snowURL = url;
+  snowImg = im;
+});
+
+attachImageLoader('popAInput', (im, _name, url) => {
+  if (popAURL) URL.revokeObjectURL(popAURL);
+  popAURL = url;
+  popAImg = im;
+});
+
+attachImageLoader('popBInput', (im, _name, url) => {
+  if (popBURL) URL.revokeObjectURL(popBURL);
+  popBURL = url;
+  popBImg = im;
+});
+
+$('audioInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  pause();
+  if (audioURL) URL.revokeObjectURL(audioURL);
+  audioURL = URL.createObjectURL(f);
+  audio.src = audioURL;
+  audio.load();
+  audio.addEventListener('loadedmetadata', () => {
+    $('endTime').value = Math.min(15, audio.duration).toFixed(1);
+    $('seek').max = endAt();
+    updateClock();
+    draw(0);
+    $('status').textContent = '已载入音频：' + f.name;
+  }, { once: true });
+});
+
+$('exportBtn').addEventListener('click', () => {
+  if (!sprite) { $('status').textContent = '请先上传角色图片。'; return; }
+  if (!window.MediaRecorder) { $('status').textContent = '当前浏览器不支持 MediaRecorder 导出。'; return; }
+  try {
+    const stream = canvas.captureStream(30);
+    if (hasAudio() && audio.captureStream) {
+      audio.captureStream().getAudioTracks().forEach(track => stream.addTrack(track));
+    }
+    chunks = [];
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+      ? 'video/webm;codecs=vp8,opus'
+      : 'video/webm';
+    recorder = new MediaRecorder(stream, { mimeType: mime });
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'animation_meme.webm';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      $('status').textContent = '导出完成：animation_meme.webm';
+    };
+    reset();
+    recorder.start();
+    play();
+    $('status').textContent = '正在录制导出，播放结束后自动下载...';
+  } catch (err) {
+    $('status').textContent = '导出失败：' + err.message;
+  }
+});
+
+draw(0);
+updateClock();
+</script>
+</body>
+</html>
