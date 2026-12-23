@@ -495,6 +495,13 @@ const MASCOT_NORMAL = './kkplushie.png';
 const MASCOT_CLOSED = './kkplushieEyeClosed.png';
 const MASCOT_BLINK = './kkplushieWink.png';
 
+// 页面加载时提前预加载悬停图和眨眼/wink 图，减少首次切换破图
+[MASCOT_CLOSED, MASCOT_BLINK].forEach((src) => {
+  const img = new Image();
+  img.src = src;
+});
+
+  
 const mascotBtn = document.getElementById('mascotBtn');
 const mascotImg = document.getElementById('mascotImg');
 
@@ -525,20 +532,26 @@ mascotBtn.addEventListener('pointerleave', () => {
 mascotBtn.addEventListener('click', () => {
   if (blinkTimer) {
     clearTimeout(blinkTimer);
-    blinkTimer = null;
   }
 
-  // 先清空 src 再在下一帧赋值，强制浏览器从 GIF 第 1 帧开始播放
-  mascotImg.src = '';
-  requestAnimationFrame(() => {
-    mascotImg.src = MASCOT_BLINK;
-  });
-
+  mascotImg.src = MASCOT_CLOSED;
   blinkTimer = setTimeout(() => {
     blinkTimer = null;
     mascotImg.src = getIdleSrc();
   }, BLINK_DURATION);
 });
+
+  // 先清空 src 再在下一帧赋值，强制浏览器从 GIF 第 1 帧开始播放
+//   mascotImg.src = '';
+//   requestAnimationFrame(() => {
+//     mascotImg.src = MASCOT_BLINK;
+//   });
+
+//   blinkTimer = setTimeout(() => {
+//     blinkTimer = null;
+//     mascotImg.src = getIdleSrc();
+//   }, BLINK_DURATION);
+// });
 
 // 主画布与动画逻辑
 const canvas = document.getElementById('stage'), ctx = canvas.getContext('2d');
