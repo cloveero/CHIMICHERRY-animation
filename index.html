@@ -221,7 +221,7 @@ hr{border:0;border-top:1px solid var(--border);margin:2px 0}
 <div id="consentOverlay" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
   <div class="consent-card">
     <h2 id="consentTitle" class="consent-title">使用声明</h2>
-    <p class="consent-text">本网站运行代码由AI生成，但不包含生成式图像也不采集上传的图像，无需担心上传的图片被ai训练，继续使用则代表知情并同意</p>
+    <p class="consent-text">本网站运行代码由AI辅助完成，不含AI生成式图像；所有上传素材与动画导出均在本地浏览器完成，不收集用户文件，也不用于 AI 训练。请勿上传敏感或涉及他人权益的内容；继续使用即代表知情并同意。</p>
     <button id="agreeConsentBtn" type="button">同意并继续使用</button>
   </div>
 </div>
@@ -493,14 +493,14 @@ agreeConsentBtn.addEventListener('click', () => {
 // 右下角互动精灵逻辑
 const MASCOT_NORMAL = './kkplushie.png';
 const MASCOT_CLOSED = './kkplushieEyeClosed.png';
-const MASCOT_BLINK = './kkplushieEyeClosed.png';
+const MASCOT_BLINK = './kkplushieBlinking.gif';
 
 const mascotBtn = document.getElementById('mascotBtn');
 const mascotImg = document.getElementById('mascotImg');
 
 let isHovered = false;
 let blinkTimer = null;
-const BLINK_DURATION = 1100; // 原代码里是 1100 毫秒，可按新 GIF 实际时长调整
+const BLINK_DURATION = 500; // 原代码里是 1100 毫秒，可按新 GIF 实际时长调整
 
 function getIdleSrc() {
   return isHovered ? MASCOT_CLOSED : MASCOT_NORMAL;
