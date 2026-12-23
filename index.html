@@ -534,7 +534,7 @@ mascotBtn.addEventListener('click', () => {
     clearTimeout(blinkTimer);
   }
 
-  mascotImg.src = MASCOT_CLOSED;
+  mascotImg.src = MASCOT_BLINK;
   blinkTimer = setTimeout(() => {
     blinkTimer = null;
     mascotImg.src = getIdleSrc();
